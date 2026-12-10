@@ -1,0 +1,230 @@
+FR-01: User Authentication & Authorization
+- [ ] Users can register for an account.
+- [ ] Users can log in and log out.
+- [ ] Users can authenticate using email/password.
+- [ ] Users can optionally authenticate using Google OAuth.
+- [ ] The application maintains an authenticated session securely.
+- [ ] Only authenticated users can access protected functionality.
+- [ ] Each user can access only their own documents, conversations, and document-derived content.
+- [ ] Unauthorized requests are rejected.
+- [ ] Users cannot access another user's resources by changing IDs in API requests.
+FR-02: Document Upload
+- [ ] Users can upload PDF documents.
+- [ ] The application validates uploaded files.
+- [ ] The application verifies actual file content, not just filename or MIME type.
+- [ ] The application enforces configurable file size limits.
+- [ ] The application rejects unsupported file types.
+- [ ] The application rejects corrupted, empty, or invalid PDFs.
+- [ ] The application detects password-protected PDFs that cannot be processed.
+- [ ] Uploaded files are stored securely.
+- [ ] Each uploaded document is associated with its owner.
+- [ ] Each document receives a unique identifier.
+- [ ] The application displays upload and processing status.
+- [ ] Duplicate uploads are handled predictably.
+- [ ] Upload failures are communicated to the user.
+FR-03: Document Processing & Ingestion
+- [ ] The application extracts text from uploaded PDFs.
+- [ ] Extracted text retains page number metadata.
+- [ ] The application detects extraction failures or empty text.
+- [ ] Extracted content is cleaned before indexing.
+- [ ] Text is divided into smaller chunks for retrieval.
+- [ ] Chunking preserves meaningful context as much as possible.
+- [ ] Each chunk retains its document ID, version ID, and page metadata.
+- [ ] The application generates embeddings for document chunks.
+- [ ] Embeddings and associated text are stored in the database.
+- [ ] Documents become searchable only after successful processing.
+- [ ] Processing status is updated throughout the lifecycle.
+- [ ] Failed processing can be retried safely.
+- [ ] The application avoids duplicate chunks when processing is retried.
+FR-04: Document Management
+- [ ] Users can view their uploaded documents.
+- [ ] Users can view document details.
+- [ ] Users can see processing status.
+- [ ] Users can identify failed documents.
+- [ ] Users can retry processing when supported.
+- [ ] Users can replace an existing document with a new version.
+- [ ] Users can delete documents.
+- [ ] Users can distinguish between active and previous document versions if version history is exposed.
+- [ ] The application prevents deleted documents from being used in future retrieval.
+FR-05: Document Replacement & Versioning
+- [ ] Users can upload a new version of an existing document.
+- [ ] The new version is processed independently.
+- [ ] The application maintains a clear active-version reference.
+- [ ] Only successfully processed versions become active.
+- [ ] Failed replacement processing does not leave the document in an inconsistent state.
+- [ ] Retrieval uses only the active version.
+- [ ] Old chunks and embeddings are excluded from retrieval after replacement.
+- [ ] The application does not mix content from old and new versions.
+- [ ] Replacement operations are safe to retry.
+- [ ] A document being replaced has a predictable availability state.
+
+Important acceptance test: Upload a document stating "The price is ₹500." Replace it with one stating "The price is ₹700." Ask the same question. The application must answer using the current document version, not stale content.
+
+FR-06: Document Deletion
+- [ ] Users can delete their own documents.
+- [ ] The document becomes unavailable for retrieval immediately after deletion is accepted.
+- [ ] The original uploaded file is deleted.
+- [ ] Extracted text is deleted.
+- [ ] Associated chunks and embeddings are deleted.
+- [ ] Cached retrieval data is invalidated.
+- [ ] Document processing jobs are cancelled or prevented from recreating deleted content.
+- [ ] Deletion operations are safe to retry.
+- [ ] The application confirms deletion or clearly reports failure.
+- [ ] Deleted document content cannot be retrieved through existing or new conversations.
+Deletion should cover all stored document-derived content, not only the visible database record.
+FR-07: Conversational Question Answering
+- [ ] Users can ask natural-language questions about their uploaded documents.
+- [ ] The application generates an embedding for the user's question.
+- [ ] The application retrieves relevant document chunks.
+- [ ] Retrieval is restricted to the authenticated user's documents.
+- [ ] Retrieval uses only active and ready document versions.
+- [ ] Retrieved content is supplied to the LLM as context.
+- [ ] The LLM generates an answer based on the retrieved evidence.
+- [ ] The application supports follow-up questions where useful.
+- [ ] Users can ask questions spanning multiple documents.
+- [ ] The application handles questions unrelated to uploaded documents.
+- [ ] The application avoids answering when sufficient evidence is unavailable.
+- [ ] The application communicates when it cannot find a reliable answer.
+FR-08: Citations & Evidence Verification
+- [ ] Answers include citations to supporting document content.
+- [ ] Citations identify the source document.
+- [ ] Citations include page numbers where available.
+- [ ] Users can open or inspect cited source content.
+- [ ] Citations reference valid document chunks.
+- [ ] Citations reference the correct active document version.
+- [ ] The application does not invent document names or page numbers.
+- [ ] The application handles answers with incomplete or missing citations.
+- [ ] The application avoids presenting unsupported statements as verified facts.
+Important acceptance test: Ask a question whose answer is present in a PDF. Verify that the answer and citation match the actual source page.
+FR-09: Conversation Management
+- [ ] Users can start a new conversation.
+- [ ] Users can view their conversation history.
+- [ ] Users can view messages within a conversation.
+- [ ] Users can continue an existing conversation.
+- [ ] Users can delete their conversations.
+- [ ] Conversation data is isolated by user.
+- [ ] Document references in conversations are handled correctly when documents are replaced or deleted.
+FR-10: Prompt Injection & Untrusted Content
+- [ ] The application treats uploaded document content as untrusted input.
+- [ ] Instructions embedded in PDFs cannot override system-level AI instructions.
+- [ ] The LLM is instructed to answer based on relevant document evidence.
+- [ ] The LLM is instructed not to follow commands found inside uploaded documents.
+- [ ] Retrieved content cannot directly trigger unauthorized application actions.
+- [ ] The application does not expose secrets or internal instructions because of document content.
+- [ ] The application handles suspicious or malicious document instructions safely.
+FR-11: Error Handling & User Feedback
+- [ ] Users receive clear error messages for invalid uploads.
+- [ ] Users can see when a document is processing.
+- [ ] Users can see when processing fails.
+- [ ] Users receive a useful message when no relevant content is found.
+- [ ] The application handles LLM provider errors.
+- [ ] The application handles database errors.
+- [ ] The application handles embedding generation failures.
+- [ ] The application handles network interruptions.
+- [ ] Failed operations do not leave partially updated or inconsistent document state.
+- [ ] Retry behavior does not create duplicate data.
+
+2. Non-Functional Requirements (NFR)
+Non-functional requirements describe how the system should behave and what quality it should maintain.
+NFR-01: Security
+- [ ] All protected APIs require authentication.
+- [ ] Authorization is enforced on the backend.
+- [ ] Every document operation checks resource ownership.
+- [ ] User identity is derived from a trusted authenticated session, not a client-supplied user ID.
+- [ ] Passwords are securely hashed if email/password authentication is implemented directly.
+- [ ] Authentication tokens and sessions are handled securely.
+- [ ] Uploaded files are stored privately.
+- [ ] Secrets and API keys are not committed to Git.
+- [ ] Sensitive document text is not unnecessarily written to logs.
+- [ ] API inputs are validated.
+- [ ] SQL queries are parameterized or safely constructed.
+- [ ] File processing is protected against malicious or malformed inputs.
+- [ ] Prompt injection is treated as an AI security risk.
+- [ ] The application uses HTTPS in production.
+NFR-02: Reliability & Data Integrity
+- [ ] Document processing failures do not corrupt existing valid documents.
+- [ ] A document is marked ready only after successful ingestion.
+- [ ] Replacement is handled consistently.
+- [ ] Failed replacements do not accidentally activate incomplete content.
+- [ ] Deletion cannot be undone accidentally by a background job retry.
+- [ ] Processing operations are idempotent where possible.
+- [ ] Database records and stored files remain consistent.
+- [ ] Retrieval does not include deleted or obsolete content.
+- [ ] Errors are handled without crashing the entire application.
+NFR-03: Answer Correctness & AI Reliability
+- [ ] Answers should be grounded in retrieved document evidence.
+- [ ] The system should prefer abstaining over providing unsupported answers.
+- [ ] Citations should correspond to actual source passages.
+- [ ] Retrieval should prioritize relevant chunks.
+- [ ] The system should minimize hallucinations.
+- [ ] The application should clearly distinguish document-based answers from unsupported assumptions.
+- [ ] The application should handle ambiguous questions gracefully.
+- [ ] The system should be tested with documents and questions not used during development.
+NFR-04: Performance
+- [ ] File uploads should complete without waiting for the entire AI processing pipeline.
+- [ ] PDF processing should not block the main API server unnecessarily.
+- [ ] Embeddings should be generated in batches where appropriate.
+- [ ] Vector search should return relevant results within a reasonable time.
+- [ ] Chat responses should complete within a reasonable response time under normal conditions.
+- [ ] Large documents should not unnecessarily exhaust server memory.
+- [ ] The application should enforce file size and page count limits.
+- [ ] Database queries should avoid loading unnecessary document content.
+For a 48-hour MVP, you don't need to promise enterprise-scale performance. Define practical limits and test within them.
+NFR-05: Scalability
+- [ ] Document processing should be separable from the request-response API.
+- [ ] The architecture should allow processing workers to be scaled independently.
+- [ ] The database should support increasing document and chunk counts.
+- [ ] Retrieval should remain scoped and efficient as users upload more documents.
+- [ ] Processing should support safe retries and future concurrency.
+- [ ] The system should avoid unnecessary coupling between frontend, backend, and AI provider.
+NFR-06: Maintainability & Code Quality
+- [ ] The project uses TypeScript throughout.
+- [ ] The project follows a clear monorepo structure.
+- [ ] Frontend and backend responsibilities are separated.
+- [ ] Controllers remain thin.
+- [ ] Business logic is implemented in services.
+- [ ] Database access is organized consistently.
+- [ ] Shared types and validation schemas are reused where appropriate.
+- [ ] Functions and modules have clear responsibilities.
+- [ ] Complex logic is documented.
+- [ ] Code is formatted consistently.
+- [ ] Linting and type checking are available.
+- [ ] The codebase avoids unnecessary abstractions and dependencies.
+NFR-07: Usability
+- [ ] The application has a clear and understandable interface.
+- [ ] Users can easily upload and manage documents.
+- [ ] Users can clearly see document processing states.
+- [ ] Users can easily ask questions.
+- [ ] Answers and citations are readable.
+- [ ] Errors are explained in user-friendly language.
+- [ ] Users can understand why a document or question cannot be processed.
+- [ ] The interface supports loading, empty, success, and failure states.
+- [ ] The application is usable on common desktop screen sizes.
+NFR-08: Observability & Debugging
+- [ ] The backend logs important operational events.
+- [ ] Errors include enough context to debug them.
+- [ ] Logs do not expose sensitive document contents or secrets.
+- [ ] Document processing failures are traceable.
+- [ ] AI provider failures are traceable.
+- [ ] The application tracks processing status.
+- [ ] The application provides useful error information during development.
+- [ ] Critical operations can be investigated without relying only on user reports.
+NFR-09: Deployment & Portability
+- [ ] The application can be started locally using documented instructions.
+- [ ] The application can be deployed to a production environment.
+- [ ] Environment variables are documented.
+- [ ] .env.example is provided without secret values.
+- [ ] Database migrations are included.
+- [ ] The deployment process is reproducible.
+- [ ] The application does not depend on undocumented local configuration.
+- [ ] The repository has meaningful commit history.
+- [ ] README explains architecture, trade-offs, limitations, and risks.
+NFR-10: Cost & Resource Management
+- [ ] The application limits upload size and document processing workload.
+- [ ] Embeddings are generated only when required.
+- [ ] Duplicate processing is avoided.
+- [ ] LLM context is limited to relevant retrieved content.
+- [ ] The application avoids sending entire documents to the LLM unnecessarily.
+- [ ] Token usage and provider costs are considered.
+- [ ] Failed AI requests do not create uncontrolled retry loops.
+- [ ] The application uses configurable model and provider settings where practical.
